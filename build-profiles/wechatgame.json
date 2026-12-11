@@ -1,0 +1,20 @@
+{
+  "name": "wechatgame",
+  "platform": "wechatgame",
+  "buildPath": "project://build",
+  "outputName": "wechatgame",
+  "debug": false,
+  "md5Cache": true,
+  "sourceMaps": false,
+  "packages": {
+    "wechatgame": {
+      "startSceneAssetBundle": false,
+      "orientation": "landscape",
+      "appid": "wx_replace_with_your_appid",
+      "buildOpenDataContextTemplate": "",
+      "separateEngine": false,
+      "wasm": "wasm",
+      "enabelWebGL2": "auto"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "kernelName": "@factory/kernel",
+  "kernelVersion": "3.3.0-phase0",
+  "projectSlug": "phase0-validation-shell",
+  "engine": {
+    "name": "cocos-creator",
+    "version": "3.8.8"
+  },
+  "workstation": {
+    "os": "windows-11-x64",
+    "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "vramGb": 4,
+    "rembgDefaultModel": "isnet-general-use",
+    "rembgBatchSize": 1,
+    "ffmpegEncoder": "h264_nvenc"
+  },
+  "targetProfiles": [
+    "wechatgame"
+  ],
+  "budgets": {
+    "wechatMainPackageMaxMb": 4.0,
+    "maxSpriteTextureDimension": 2048,
+    "maxCodePrNetLines": 200
+  }
+}

@@ -1,0 +1,20 @@
+node_modules/
+.env
+.env.local
+library/
+temp/
+local/
+build/
+profiles/
+dist/
+coverage/
+reports/
+*.log
+.DS_Store
+Thumbs.db
+# 严禁将密钥证书提交进仓库
+*.key
+*.p8
+*.keystore
+*.jks
+private.*.key

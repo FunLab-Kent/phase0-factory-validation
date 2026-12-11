@@ -1,0 +1,27 @@
+name: Stage 1 - Cloud Linux Deterministic Gates (L1/L2/L3)
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  deterministic-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - name: L1 Static, ESLint, TS & Branch Boundary Gates
+        run: npm run check
+      - name: Rebuild domain-core & Verify Zero Vendor Drift
+        run: |
+          npm run build:core
+          git diff --exit-code assets/scripts/vendor/
+      - name: L2 Headless Deterministic Simulation (Vitest)
+        run: npm run test:sim
+      - name: L3 Deterministic Project & Provenance Audit
+        run: npm run audit:project

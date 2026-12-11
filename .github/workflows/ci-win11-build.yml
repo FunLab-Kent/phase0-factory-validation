@@ -1,0 +1,37 @@
+name: Stage 2 - Win11 Self-Hosted Build & Release Gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_platform:
+        description: "目标构建平台"
+        required: true
+        default: "wechatgame"
+        type: choice
+        options:
+          - wechatgame
+          - android
+          - steam
+
+jobs:
+  win11-build:
+    runs-on: [self-hosted, windows, x64]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Core & Run Win11 Cocos 3.8.8 CLI
+        shell: pwsh
+        run: |
+          npm ci
+          npm run build:core
+          npm run phase0:2 -- --run-build
+      - name: Assert Release Strip (__GAME_TEST_HOOK__ absent) & Audit
+        shell: pwsh
+        run: npm run audit:project
+
+  store-release-approval:
+    needs: win11-build
+    runs-on: ubuntu-latest
+    environment: production-release
+    steps:
+      - name: Human Approved Store Submission Placeholder
+        run: echo "仅在人工点击批准 production-release 后执行正式商店上传步骤"

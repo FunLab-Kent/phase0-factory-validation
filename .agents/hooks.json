@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "command": "node tools/check-branch-boundaries.mjs --warn-only",
+        "description": "提前反馈：提示当前分支是否误触 .meta / .scene / .prefab"
+      }
+    ],
+    "Stop": [
+      {
+        "command": "npm run check",
+        "description": "任务收尾前运行统一 L1 静态门禁"
+      }
+    ]
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "name": "game-factory-phase0-win11",
+  "version": "3.3.0-phase0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "scripts": {
+    "build:core": "node tools/build-domain-core.mjs",
+    "lint:arch": "eslint packages/domain-core assets/presentation/scripts",
+    "typecheck": "tsc --noEmit",
+    "check:boundaries": "node tools/check-branch-boundaries.mjs",
+    "check": "npm run lint:arch && npm run typecheck && npm run check:boundaries",
+    "test:sim": "vitest run",
+    "audit:project": "node tools/audit-cocos-project.mjs",
+    "ingest:asset": "node tools/ingest-staging-asset.mjs",
+    "phase0:1": "node tools/phase0/01-verify-core-bundle.mjs",
+    "phase0:2": "node tools/phase0/02-verify-win11-cli-wechat.mjs",
+    "phase0:3": "node tools/phase0/03-verify-cocos-mcp.mjs",
+    "phase0:4": "node tools/phase0/04-verify-staging-boundaries.mjs",
+    "phase0:5": "node tools/phase0/05-verify-codex-worktree-quota.mjs",
+    "phase0:6": "node tools/phase0/06-verify-aabb-physics-sim.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.2",
+    "esbuild": "0.24.2",
+    "eslint": "9.17.0",
+    "typescript": "5.7.2",
+    "typescript-eslint": "8.18.1",
+    "vitest": "2.1.8",
+    "zod": "3.24.1"
+  }
+}

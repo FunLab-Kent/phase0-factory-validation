@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0.0",
+  "last_reviewed": "2026-12-11",
+  "consent_required_before_init": true,
+  "age_gate_enabled": false,
+  "sdks": [
+    {
+      "name": "wechat-minigame-platform",
+      "version": "platform-managed",
+      "platform": "wechatgame",
+      "data_collected": [
+        "openid_scoped",
+        "platform_anti_addiction_status"
+      ],
+      "purpose": [
+        "app_functionality",
+        "regulatory_compliance"
+      ],
+      "encrypted_in_transit": true,
+      "shared_with_third_parties": false
+    }
+  ]
+}
