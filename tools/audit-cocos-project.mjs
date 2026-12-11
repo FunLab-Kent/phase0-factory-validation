@@ -91,8 +91,7 @@ if (fs.existsSync(wxBuildDir)) {
 }
 
 fs.mkdirSync(path.join(ROOT, "reports"), { recursive: true });
-fs.writeFileSync(path.join(ROOT, "reports", "l3-audit-report.json"), JSON.stringify(report, null, 2) + "
-", "utf8");
+fs.writeFileSync(path.join(ROOT, "reports", "l3-audit-report.json"), JSON.stringify(report, null, 2) + "\n", "utf8");
 
 const allPassed = Object.values(report.checks).every((c) => c.passed);
 console.log(JSON.stringify(report, null, 2));

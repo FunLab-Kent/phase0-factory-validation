@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0.0",
+  "note": "Phase 0 试点一周内记录真实消耗，用于反推最大安全并发 Worktree 数量 N_max",
+  "assumptions": {
+    "safeDailyBudgetRatio": 0.7,
+    "hardMaxConcurrentWorktrees": 3
+  },
+  "samples": [
+    {
+      "ticketId": "PHASE0-EXAMPLE-01",
+      "type": "code_pr",
+      "netLines": 140,
+      "durationMinutes": 6,
+      "estimatedQuotaPct": 2.5,
+      "retries": 0
+    }
+  ]
+}

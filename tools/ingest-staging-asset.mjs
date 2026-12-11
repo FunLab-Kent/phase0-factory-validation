@@ -125,7 +125,6 @@ const prov = {
   steam_disclosure_required: origin.startsWith("ai_")
 };
 
-fs.writeFileSync(outProvPath, JSON.stringify(prov, null, 2) + "
-", "utf8");
+fs.writeFileSync(outProvPath, JSON.stringify(prov, null, 2) + "\n", "utf8");
 console.log(`[OK] 资产入库成功: ${path.relative(ROOT, outAssetPath)}`);
 console.log(`[OK] 旁挂溯源生成: ${path.relative(ROOT, outProvPath)} (sha256: ${finalHash.slice(0, 12)}...)`);
