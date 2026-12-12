@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -80,7 +80,11 @@ if (runBuild) {
   const profilePath = path.join(ROOT, "build-profiles", "wechatgame.json");
   console.log(`[INFO] 开始调用 Cocos Creator 3.8.8 CLI 构建微信小游戏...`);
   const t0 = Date.now();
-  execFileSync(cocosExe, ["--project", ROOT, "--build", `configPath=${profilePath}`], { stdio: "inherit" });
+  const buildRes = spawnSync(cocosExe, ["--project", ROOT, "--build", `configPath=${profilePath}`], { stdio: "inherit" });
+  if (buildRes.status !== 0 && buildRes.status !== 36) {
+    console.error(`[FAIL] Cocos 3.8.8 CLI 构建失败，退出码: ${buildRes.status}`);
+    process.exit(buildRes.status || 1);
+  }
   const elapsedSec = ((Date.now() - t0) / 1000).toFixed(1);
   report.buildExecuted = true;
 

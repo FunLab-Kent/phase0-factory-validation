@@ -1,0 +1,14 @@
+{
+  "ver": "1.1.50",
+  "importer": "prefab",
+  "imported": true,
+  "uuid": "3139a268-b3e8-41d7-81c1-4a4db559a2bd",
+  "files": [
+    ".json"
+  ],
+  "subMetas": {},
+  "userData": {
+    "syncNodeName": "Phase0DemoActor",
+    "hasIcon": false
+  }
+}

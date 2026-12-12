@@ -3,6 +3,13 @@
   "platform": "wechatgame",
   "buildPath": "project://build",
   "outputName": "wechatgame",
+  "startScene": "2a7a50fd-7ff1-4805-b417-dfccbd09007a",
+  "scenes": [
+    {
+      "url": "db://assets/presentation/scenes/Main.scene",
+      "uuid": "2a7a50fd-7ff1-4805-b417-dfccbd09007a"
+    }
+  ],
   "debug": false,
   "md5Cache": true,
   "sourceMaps": false,
@@ -12,7 +19,7 @@
       "orientation": "landscape",
       "appid": "wx_replace_with_your_appid",
       "buildOpenDataContextTemplate": "",
-      "separateEngine": false,
+      "separateEngine": true,
       "wasm": "wasm",
       "enabelWebGL2": "auto"
     }

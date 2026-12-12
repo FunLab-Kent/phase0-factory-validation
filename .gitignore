@@ -9,6 +9,7 @@ profiles/
 dist/
 coverage/
 reports/
+extensions/
 *.log
 .DS_Store
 Thumbs.db

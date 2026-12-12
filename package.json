@@ -1,6 +1,6 @@
 {
   "name": "game-factory-phase0-win11",
-  "version": "3.3.0-phase0",
+  "version": "3.8.8",
   "private": true,
   "type": "module",
   "engines": {
@@ -30,5 +30,16 @@
     "typescript-eslint": "8.18.1",
     "vitest": "2.1.8",
     "zod": "3.24.1"
-  }
+  },
+  "creator": {
+    "version": "3.8.8",
+    "registry": {
+      "remote": {}
+    },
+    "dependencies": {
+      "localization-editor": "1.0.4",
+      "plugin-import-2x": "1.1.10"
+    }
+  },
+  "uuid": "8a186e4d-49f7-420e-828b-07afbe75b483"
 }
