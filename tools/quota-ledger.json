@@ -14,5 +14,67 @@
       "estimatedQuotaPct": 2.5,
       "retries": 0
     }
+  ],
+  "dshRuns": [
+    {
+      "timestamp": "2026-12-15T02:08:18.064Z",
+      "ticketId": "PHASE05-HEADLESS-WRITE",
+      "role": "coder_primary",
+      "provider": "deepseek-official",
+      "modelAlias": "deepseek-flash",
+      "durationSec": 24.21,
+      "status": "success",
+      "changedFilesCount": 1
+    },
+    {
+      "timestamp": "2026-12-15T02:08:42.505Z",
+      "ticketId": "P05-KIMI-UI",
+      "role": "ui_interaction",
+      "provider": "kimi-coding",
+      "modelAlias": "k3",
+      "durationSec": 4.05,
+      "status": "dsh_failed",
+      "changedFilesCount": 0
+    },
+    {
+      "timestamp": "2026-12-15T02:08:42.471Z",
+      "ticketId": "P05-DS-LOGIC",
+      "role": "coder_primary",
+      "provider": "deepseek-official",
+      "modelAlias": "deepseek-flash",
+      "durationSec": 33.95,
+      "status": "success",
+      "changedFilesCount": 1
+    },
+    {
+      "timestamp": "2026-12-15T02:08:42.556Z",
+      "ticketId": "P05-MIMO-PRO",
+      "role": "tester_deep",
+      "provider": "xiaomi-token-plan-cn",
+      "modelAlias": "mimo-v2.6-pro",
+      "durationSec": 117.77,
+      "status": "success",
+      "changedFilesCount": 1
+    },
+    {
+      "timestamp": "2026-12-15T02:08:42.532Z",
+      "ticketId": "P05-MIMO-TEST",
+      "role": "tester_standard",
+      "provider": "xiaomi-token-plan-cn",
+      "modelAlias": "mimo-v2.6-flash",
+      "durationSec": 120.34,
+      "status": "timeout",
+      "changedFilesCount": 0
+    },
+    {
+      "timestamp": "2026-12-15T02:11:32.899Z",
+      "ticketId": "P05-MIMO-TEST-RETRY",
+      "role": "tester_standard",
+      "provider": "xiaomi-token-plan-cn",
+      "modelAlias": "mimo-v2.6-flash",
+      "durationSec": 46.66,
+      "status": "success",
+      "changedFilesCount": 1
+    }
   ]
 }
