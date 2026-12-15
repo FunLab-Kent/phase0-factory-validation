@@ -1,6 +1,6 @@
 {
   "kernelName": "@factory/kernel",
-  "kernelVersion": "1.0.0",
+  "kernelVersion": "1.0.1",
   "projectSlug": "phase0-validation-shell",
   "engine": {
     "name": "cocos-creator",

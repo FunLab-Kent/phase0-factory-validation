@@ -35,13 +35,21 @@ jobs:
     env:
       COCOS_CREATOR_EXE: ${{ vars.COCOS_CREATOR_EXE || 'C:\Users\Kent\AppData\Local\Programs\Cocos\Creator\3.8.8-010512\CocosCreator.exe' }}
       WECHAT_UPLOAD_ROBOT: ${{ vars.WECHAT_UPLOAD_ROBOT || '1' }}
+      WECHAT_PROJECT_TYPE: ${{ vars.WECHAT_PROJECT_TYPE || 'miniGame' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Setup Node.js 22 LTS (avoid Node 25 WebStorage incompatibility with miniprogram-ci)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
       - name: Install project dependencies & sync domain-core
         shell: powershell
         run: |
+          node -v
           npm ci
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run build:core
@@ -59,6 +67,13 @@ jobs:
         run: |
           npm run audit:project
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Cache isolated miniprogram-ci dependencies (upload_preview only)
+        if: inputs.target_platform == 'wechatgame' && inputs.upload_preview == true
+        uses: actions/cache@v4
+        with:
+          path: tools/wechat-ci/node_modules
+          key: ${{ runner.os }}-node22-wechat-ci-${{ hashFiles('tools/wechat-ci/package.json') }}
 
       - name: Upload WeChat Mini Game Preview (Fixed Public IP on Win11 Runner)
         if: inputs.target_platform == 'wechatgame' && inputs.upload_preview == true

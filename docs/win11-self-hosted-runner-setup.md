@@ -5,7 +5,7 @@
 
 ## 一、前置准备（本机 Windows 11）
 1. 确认已安装 **Cocos Creator 3.8.8 LTS**（默认路径 `C:\Users\Kent\AppData\Local\Programs\Cocos\Creator\3.8.8-010512\CocosCreator.exe`）。
-2. 确认已安装 **Node.js ≥ 20 LTS**（本机实测 `v25.9.0` 与 `miniprogram-ci@2.1.31` 兼容；若未来真机上传遇到边缘兼容问题，可用 `nvm-windows` 切换至 Node 22 LTS 与云端 Linux CI 对齐）。
+2. 确认已安装 **Node.js ≥ 20 LTS**：Stage 2 工作流已通过 `actions/setup-node@v4`（`node-version: "22"`）自动锁定 **Node 22 LTS**，彻底规避 Node v25 默认暴露不完整 `global.localStorage` 导致 `miniprogram-ci` 崩溃（`TypeError: r.getItem is not a function`）的问题；若在本地全局 Node 25 终端手工运行上传脚本，请改用 `node --no-experimental-webstorage tools/upload-wechat-preview.mjs` 或切换 Node 22 LTS。
 3. 将本机当前固定公网出口 IP 填入微信小程序/小游戏后台 **「开发管理 → 开发设置 → 小程序代码上传 IP 白名单」**。
 
 ## 二、在 GitHub 仓库配置 Environments 与 Secrets
@@ -17,7 +17,8 @@
    - `WECHAT_PRIVATE_KEY_B64`：将微信后台下载的 `private.<appid>.key` 转为 Base64 单行字符串后粘贴（PowerShell 生成命令：`[Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\path\to\private.key")) | Set-Clipboard`）。
 3. （可选）在 **Settings → Secrets and variables → Actions → Variables** 添加：
    - `COCOS_CREATOR_EXE`：若本机 Cocos 安装路径与默认值不同，填入实际路径；
-   - `WECHAT_UPLOAD_ROBOT`：微信 CI 机器人编号（1–30，默认 `1`）。
+   - `WECHAT_UPLOAD_ROBOT`：微信 CI 机器人编号（1–30，默认 `1`）；
+   - `WECHAT_PROJECT_TYPE`：默认 `miniGame`（微信小游戏）；若临时使用小程序测试账号联调，可设为 `miniProgram`。
 
 ## 三、在 Windows 11 本机注册 Self-Hosted Runner
 1. 打开 GitHub 仓库 → **Settings → Actions → Runners → New self-hosted runner**，选择 **Windows / x64**，获取一次性短期注册 Token（切勿保存至仓库）。
