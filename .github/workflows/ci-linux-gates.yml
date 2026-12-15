@@ -3,25 +3,49 @@ name: Stage 1 - Cloud Linux Deterministic Gates (L1/L2/L3)
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, master]
+
+concurrency:
+  group: linux-gates-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   deterministic-gates:
+    name: L1 Static + Core Zero-Drift + L2 Sim + L3 Bidirectional Audit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: "npm"
-      - run: npm ci
+
+      - name: Install locked dependencies
+        run: npm ci
+
       - name: L1 Static, ESLint, TS & Branch Boundary Gates
         run: npm run check
+
       - name: Rebuild domain-core & Verify Zero Vendor Drift
         run: |
           npm run build:core
           git diff --exit-code assets/scripts/vendor/
-      - name: L2 Headless Deterministic Simulation (Vitest)
+
+      - name: L2 Headless Deterministic Simulation (Vitest + Runtime Hijack)
         run: npm run test:sim
-      - name: L3 Deterministic Project & Provenance Audit
+
+      - name: L3 Bidirectional Provenance, Scene/Meta & Release Probe Audit
         run: npm run audit:project
+
+      - name: Upload L3 Audit Report Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-stage1-reports
+          path: reports/l3-audit-report.json
+          if-no-files-found: ignore

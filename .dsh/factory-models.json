@@ -1,5 +1,5 @@
 {
-  "schema_version": "3.4.0",
+  "schema_version": "3.4.1",
   "budgetPolicy": {
     "mode": "controlled_metered_api",
     "dailyBudgetUsdCap": 3.0,
@@ -8,18 +8,20 @@
   },
   "dshCli": {
     "binary": "dsh",
+    "jsEntryRelative": "node_modules/@deepseek-ai/dsh/lib/bin.js",
     "profileArg": "--profile",
     "headlessProfileName": "headless",
     "patchArg": "--patch",
     "basePatchFile": ".dsh/factory-headless.patch.yaml",
     "promptViaStdin": true,
+    "autoFallbackOnQuota429": true,
     "extraArgs": [
       "--permission-mode",
       "workspace-write",
       "--approval-policy",
       "never"
     ],
-    "verifyNote": "已按本机 dsh 0.3.0-rc.1 实测校准：headless 无 --model 标志，通过 --patch 覆盖 agent-default-model 切换四档模型，通过 stdin '-' 传长 Prompt，严格保持 workspace-write 沙盒。"
+    "verifyNote": "Phase 1 加固版：Windows 下直接通过 process.execPath 调用 dsh JS 入口消除 DEP0190；沙盒外由宿主机 mklink /J 挂载 node_modules 执行完整 L1/build:core/L2 门禁；Kimi 429 自动分级降级。"
   },
   "roles": {
     "coder_primary": {
@@ -30,6 +32,14 @@
       "timeoutSec": 120,
       "maxRetries": 2,
       "escalateTo": "coder_complex",
+      "quotaFallbackChain": [
+        {
+          "provider": "xiaomi-token-plan-cn",
+          "modelAlias": "mimo-v2.6-pro",
+          "timeoutSec": 180,
+          "reason": "deepseek_quota_or_rate_limit"
+        }
+      ],
       "allowedWritePrefixes": [
         "packages/domain-core/",
         "configs/",
@@ -44,6 +54,14 @@
       "timeoutSec": 180,
       "maxRetries": 1,
       "escalateTo": "codex_fallback",
+      "quotaFallbackChain": [
+        {
+          "provider": "xiaomi-token-plan-cn",
+          "modelAlias": "mimo-v2.6-pro",
+          "timeoutSec": 180,
+          "reason": "kimi_429_fallback_to_mimo_pro"
+        }
+      ],
       "allowedWritePrefixes": [
         "packages/domain-core/",
         "packages/contracts/",
@@ -58,6 +76,20 @@
       "timeoutSec": 180,
       "maxRetries": 2,
       "escalateTo": "codex_fallback",
+      "quotaFallbackChain": [
+        {
+          "provider": "deepseek-official",
+          "modelAlias": "deepseek-flash",
+          "timeoutSec": 120,
+          "reason": "kimi_429_fallback_to_deepseek_flash"
+        },
+        {
+          "provider": "xiaomi-token-plan-cn",
+          "modelAlias": "mimo-v2.6-pro",
+          "timeoutSec": 180,
+          "reason": "kimi_429_secondary_fallback_to_mimo_pro"
+        }
+      ],
       "allowedWritePrefixes": [
         "ui/",
         "assets/presentation/scripts/",
@@ -72,6 +104,14 @@
       "timeoutSec": 120,
       "maxRetries": 2,
       "escalateTo": "tester_deep",
+      "quotaFallbackChain": [
+        {
+          "provider": "deepseek-official",
+          "modelAlias": "deepseek-flash",
+          "timeoutSec": 120,
+          "reason": "mimo_flash_quota_fallback_to_deepseek"
+        }
+      ],
       "allowedWritePrefixes": [
         "tests/",
         "tools/"
@@ -85,6 +125,7 @@
       "timeoutSec": 180,
       "maxRetries": 1,
       "escalateTo": "codex_fallback",
+      "quotaFallbackChain": [],
       "allowedWritePrefixes": [
         "tests/",
         "tools/"

@@ -1,4 +1,4 @@
-name: Stage 2 - Win11 Self-Hosted Build & Release Gate
+name: Stage 2 - Win11 Self-Hosted Build, Preview Upload & Release Gate
 
 on:
   workflow_dispatch:
@@ -12,26 +12,98 @@ on:
           - wechatgame
           - android
           - steam
+      upload_preview:
+        description: "构建通过后是否上传微信体验版（需配置 staging-preview Secrets）"
+        required: false
+        default: false
+        type: boolean
+      release_version:
+        description: "体验版版本号（如 0.1.0）"
+        required: false
+        default: "0.1.0"
+        type: string
+
+concurrency:
+  group: win11-build-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  win11-build:
+  win11-build-and-preview:
+    name: Win11 Cocos 3.8.8 CLI Build & 4MB/Probe Audit
     runs-on: [self-hosted, windows, x64]
+    environment: staging-preview
+    env:
+      COCOS_CREATOR_EXE: ${{ vars.COCOS_CREATOR_EXE || 'C:\Users\Kent\AppData\Local\Programs\Cocos\Creator\3.8.8-010512\CocosCreator.exe' }}
+      WECHAT_UPLOAD_ROBOT: ${{ vars.WECHAT_UPLOAD_ROBOT || '1' }}
     steps:
-      - uses: actions/checkout@v4
-      - name: Build Core & Run Win11 Cocos 3.8.8 CLI
-        shell: pwsh
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install project dependencies & sync domain-core
+        shell: powershell
         run: |
           npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run build:core
-          npm run phase0:2 -- --run-build
-      - name: Assert Release Strip (__GAME_TEST_HOOK__ absent) & Audit
-        shell: pwsh
-        run: npm run audit:project
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run Win11 Cocos 3.8.8 CLI Build (Exit 0 || 36 + 4MB Budget)
+        if: inputs.target_platform == 'wechatgame'
+        shell: powershell
+        run: |
+          node tools/build-wechat-win11.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: L3 Bidirectional Audit & Release Probe Strip (__GAME_TEST_HOOK__ = 0)
+        shell: powershell
+        run: |
+          npm run audit:project
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload WeChat Mini Game Preview (Fixed Public IP on Win11 Runner)
+        if: inputs.target_platform == 'wechatgame' && inputs.upload_preview == true
+        shell: powershell
+        env:
+          WECHAT_APPID: ${{ secrets.WECHAT_APPID }}
+          WECHAT_PRIVATE_KEY_B64: ${{ secrets.WECHAT_PRIVATE_KEY_B64 }}
+          WECHAT_UPLOAD_VERSION: ${{ inputs.release_version }}
+          WECHAT_UPLOAD_DESC: "CI Run ${{ github.run_number }} (${{ github.sha }})"
+        run: |
+          Push-Location tools\wechat-ci
+          if (-not (Test-Path node_modules\miniprogram-ci)) {
+            npm install --no-audit --no-fund
+            if ($LASTEXITCODE -ne 0) { Pop-Location; exit $LASTEXITCODE }
+          }
+          Pop-Location
+          node tools/upload-wechat-preview.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Dry-Run Upload Gate Verification (when upload_preview is false)
+        if: inputs.target_platform == 'wechatgame' && inputs.upload_preview != true
+        shell: powershell
+        run: |
+          node tools/upload-wechat-preview.mjs --dry-run
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload Win11 Build & Audit Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: win11-stage2-reports
+          path: |
+            reports/wechat-build-report.json
+            reports/wechat-upload-report.json
+            reports/l3-audit-report.json
+          if-no-files-found: ignore
 
   store-release-approval:
-    needs: win11-build
+    name: Production Store Submission (Human Approval Gate)
+    needs: win11-build-and-preview
     runs-on: ubuntu-latest
     environment: production-release
     steps:
-      - name: Human Approved Store Submission Placeholder
-        run: echo "仅在人工点击批准 production-release 后执行正式商店上传步骤"
+      - name: Human-Approved Store Release Gate
+        run: |
+          echo "已通过 GitHub Environment 'production-release' 人工审批 Gate。"
+          echo "目标平台: ${{ inputs.target_platform }} | 版本: ${{ inputs.release_version }}"
+          echo "下一步：在对应商店后台/发布流水线中提交正式版本审核。"

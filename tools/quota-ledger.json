@@ -75,6 +75,34 @@
       "durationSec": 46.66,
       "status": "success",
       "changedFilesCount": 1
+    },
+    {
+      "timestamp": "2026-12-15T03:29:41.169Z",
+      "ticketId": "P1-FALLBACK-GATE",
+      "role": "ui_interaction",
+      "requestedProvider": "kimi-coding",
+      "requestedModel": "k3",
+      "actualProvider": "deepseek-official",
+      "actualModelAlias": "deepseek-flash",
+      "fallbackSteps": 2,
+      "durationSec": 12.26,
+      "status": "error",
+      "hostGatesPassed": null,
+      "changedFilesCount": 1
+    },
+    {
+      "timestamp": "2026-12-15T03:30:09.179Z",
+      "ticketId": "P1-FALLBACK-GATE",
+      "role": "ui_interaction",
+      "requestedProvider": "kimi-coding",
+      "requestedModel": "k3",
+      "actualProvider": "deepseek-official",
+      "actualModelAlias": "deepseek-flash",
+      "fallbackSteps": 2,
+      "durationSec": 16.45,
+      "status": "success",
+      "hostGatesPassed": true,
+      "changedFilesCount": 1
     }
   ]
 }

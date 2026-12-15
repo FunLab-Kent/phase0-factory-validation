@@ -13,12 +13,39 @@ console.log("\n=== [Phase 0.5 - 探测 1/3] DSH CLI 二进制、参数、Config 
 const dshBin = process.env.DSH_CLI_EXE || "dsh";
 const basePatchPath = path.join(ROOT, ".dsh", "factory-headless.patch.yaml");
 
-function runCmd(cmd, args) {
-  return spawnSync(cmd, args, {
+function resolveDshInvocation() {
+  if (process.env.DSH_CLI_JS && fs.existsSync(process.env.DSH_CLI_JS)) {
+    return { cmd: process.execPath, prefixArgs: [process.env.DSH_CLI_JS], resolvedVia: "DSH_CLI_JS" };
+  }
+  const relJs = "node_modules/@deepseek-ai/dsh/lib/bin.js";
+  const candidates = [];
+  if (process.env.APPDATA) {
+    candidates.push(path.join(process.env.APPDATA, "npm", relJs));
+  }
+  if (process.platform === "win32") {
+    const w = spawnSync("where.exe", ["dsh.cmd"], { encoding: "utf8", windowsHide: true });
+    if (w.status === 0 && w.stdout) {
+      for (const l of w.stdout.trim().split(/\r?\n/)) {
+        candidates.push(path.join(path.dirname(l.trim()), relJs));
+      }
+    }
+  }
+  for (const c of candidates) {
+    if (fs.existsSync(c)) {
+      return { cmd: process.execPath, prefixArgs: [c], resolvedVia: c };
+    }
+  }
+  return { cmd: dshBin, prefixArgs: [], resolvedVia: "PATH" };
+}
+
+const dshInv = resolveDshInvocation();
+
+function runDsh(args) {
+  return spawnSync(dshInv.cmd, [...dshInv.prefixArgs, ...args], {
     cwd: ROOT,
     input: "",
     encoding: "utf8",
-    shell: process.platform === "win32",
+    shell: false,
     timeout: 25000,
     windowsHide: true
   });
@@ -39,6 +66,7 @@ function redactSecrets(text) {
 const probe = {
   timestamp: new Date().toISOString(),
   dshBinary: dshBin,
+  dshResolvedVia: dshInv.resolvedVia,
   whereOutput: null,
   version: null,
   helpSnippet: null,
@@ -55,38 +83,38 @@ const probe = {
   actionItems: []
 };
 
-// 1. 定位 dsh 可执行路径
-const whereCmd = process.platform === "win32" ? "where" : "which";
-const whereRes = runCmd(whereCmd, [dshBin]);
+// 1. 定位 dsh 可执行路径（不使用 shell: true，彻底消除 DEP0190）
+const whereCmd = process.platform === "win32" ? "where.exe" : "which";
+const whereRes = spawnSync(whereCmd, [dshBin], { encoding: "utf8", shell: false, windowsHide: true });
 if (whereRes.status === 0) {
   probe.whereOutput = whereRes.stdout.trim().split(/\r?\n/);
-  console.log(`[OK] 定位到 DSH CLI: ${probe.whereOutput.join(" | ")}`);
+  console.log(`[OK] 定位到 DSH CLI: ${probe.whereOutput.join(" | ")} (JS 入口: ${dshInv.resolvedVia})`);
 } else {
-  console.error(`[WARN] PATH 中未找到 '${dshBin}'。请设置环境变量 DSH_CLI_EXE 指向实际可执行文件。`);
-  probe.actionItems.push("在 .env 或环境变量设置 DSH_CLI_EXE 指向本机 dsh 可执行文件");
+  console.error(`[WARN] PATH 中未找到 '${dshBin}'。请设置环境变量 DSH_CLI_EXE 或 DSH_CLI_JS。`);
+  probe.actionItems.push("在 .env 或环境变量设置 DSH_CLI_EXE / DSH_CLI_JS");
 }
 
 // 2. 获取版本与帮助信息（顶层 + headless profile）
-const verRes = runCmd(dshBin, ["--version"]);
+const verRes = runDsh(["--version"]);
 if (verRes.status === 0) {
   probe.version = (verRes.stdout || verRes.stderr || "").trim();
   console.log(`[OK] DSH 版本: ${probe.version}`);
 }
-const helpRes = runCmd(dshBin, ["--help"]);
+const helpRes = runDsh(["--help"]);
 if (helpRes.status === 0) {
   probe.helpSnippet = (helpRes.stdout || "").slice(0, 3000);
   fs.writeFileSync(path.join(REPORT_DIR, "dsh-help.txt"), helpRes.stdout || "", "utf8");
   console.log(`[OK] 已保存完整帮助文档至 reports/dsh-help.txt`);
 }
-const headlessHelpRes = runCmd(dshBin, ["--profile", "headless", "--help"]);
+const headlessHelpRes = runDsh(["--profile", "headless", "--help"]);
 if (headlessHelpRes.status === 0) {
   probe.headlessHelpSnippet = (headlessHelpRes.stdout || "").slice(0, 3000);
   fs.writeFileSync(path.join(REPORT_DIR, "dsh-headless-help.txt"), headlessHelpRes.stdout || "", "utf8");
   console.log(`[OK] 已保存 headless 帮助文档至 reports/dsh-headless-help.txt`);
 }
 
-// 3. 导出默认配置基线与叠加 factory-headless.patch.yaml 后的生效配置（核查 YAML patch 整块覆盖风险，自动脱敏密钥）
-const dumpDefRes = runCmd(dshBin, ["--profile", "headless", "--dump-default-config"]);
+// 3. 导出默认配置基线与叠加 factory-headless.patch.yaml 后的生效配置
+const dumpDefRes = runDsh(["--profile", "headless", "--dump-default-config"]);
 if (dumpDefRes.status === 0 && (dumpDefRes.stdout || "").trim().length > 0) {
   probe.dumpDefaultConfigSupported = true;
   fs.writeFileSync(path.join(REPORT_DIR, "dsh-default-config.yaml"), redactSecrets(dumpDefRes.stdout), "utf8");
@@ -99,7 +127,7 @@ if (fs.existsSync(basePatchPath)) {
 }
 dumpArgs.push("--dump-config");
 
-const dumpRes = runCmd(dshBin, dumpArgs);
+const dumpRes = runDsh(dumpArgs);
 if (dumpRes.status === 0 && (dumpRes.stdout || "").trim().length > 0) {
   probe.dumpConfigSupported = true;
   const safeCfg = redactSecrets(dumpRes.stdout);
@@ -119,9 +147,6 @@ if (dumpRes.status === 0 && (dumpRes.stdout || "").trim().length > 0) {
     /id: credentials[\s\S]{0,120}disabled: false/.test(safeCfg);
   console.log(`[OK] 已导出脱敏生效配置 reports/dsh-effective-config.yaml`);
   console.log(`[INFO] 探测到的三家提供方配置: ${JSON.stringify(probe.detectedProviders)} | basePatchVerified=${probe.basePatchVerified}`);
-  if (probe.yamlPatchWarnings.length > 0) {
-    console.warn(`[WARN] YAML Patch 告警:\n${probe.yamlPatchWarnings.join("\n")}`);
-  }
 } else {
   probe.actionItems.push("本机 dsh --profile headless --dump-config 未返回配置，请核查 patch 文件语法");
 }
