@@ -6,6 +6,10 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 
+const MEDIA_EXTENSIONS = new Set([
+  ".png", ".jpg", ".jpeg", ".webp", ".mp3", ".ogg", ".wav", ".aac", ".ttf", ".otf", ".woff2", ".mp4"
+]);
+
 function walkFiles(dir, out = []) {
   if (!fs.existsSync(dir)) return out;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -23,17 +27,17 @@ function sha256File(filePath) {
 const report = {
   timestamp: new Date().toISOString(),
   checks: {
-    sidecarProvenance: { passed: true, checked: 0, errors: [] },
+    sidecarProvenance: { passed: true, checkedSidecars: 0, checkedMediaAssets: 0, errors: [] },
     sceneMetaIntegrity: { passed: true, checkedScenes: 0, errors: [] },
     releaseProbeStrip: { passed: true, scannedJsFiles: 0, errors: [] }
   }
 };
 
-// 1. 校验所有旁挂 .prov.json 哈希一致性（覆盖 staging/processed 与 assets/bundles）
-for (const base of [path.join(ROOT, "staging", "processed"), path.join(ROOT, "assets", "bundles")]) {
+// 1A. 正向校验：所有旁挂 .prov.json 必须有对应资产且 SHA-256 匹配
+for (const base of [path.join(ROOT, "staging", "processed"), path.join(ROOT, "assets")]) {
   for (const f of walkFiles(base)) {
     if (!f.endsWith(".prov.json")) continue;
-    report.checks.sidecarProvenance.checked++;
+    report.checks.sidecarProvenance.checkedSidecars++;
     const assetPath = f.slice(0, -".prov.json".length);
     if (!fs.existsSync(assetPath)) {
       report.checks.sidecarProvenance.passed = false;
@@ -49,21 +53,31 @@ for (const base of [path.join(ROOT, "staging", "processed"), path.join(ROOT, "as
   }
 }
 
-// 2. 确定性解析 .scene / .prefab JSON 结构（不依赖 LLM 猜测）
+// 1B. 反向校验（Phase 0 复盘加固）：assets/ 下所有非 style_bible 媒体资产必须存在同名 .prov.json
 const assetsDir = path.join(ROOT, "assets");
-const knownUuids = new Set();
+for (const f of walkFiles(assetsDir)) {
+  const rel = path.relative(ROOT, f).replace(/\\/g, "/");
+  if (rel.startsWith("assets/style_bible/")) continue;
+  const ext = path.extname(f).toLowerCase();
+  if (!MEDIA_EXTENSIONS.has(ext)) continue;
+  report.checks.sidecarProvenance.checkedMediaAssets++;
+  const provPath = `${f}.prov.json`;
+  if (!fs.existsSync(provPath)) {
+    report.checks.sidecarProvenance.passed = false;
+    report.checks.sidecarProvenance.errors.push(`媒体资产缺少旁挂溯源文件 (.prov.json): ${rel}`);
+  }
+}
+
+// 2. 确定性解析 .scene / .prefab / .meta JSON 结构
 for (const f of walkFiles(assetsDir)) {
   if (f.endsWith(".meta")) {
     try {
-      const m = JSON.parse(fs.readFileSync(f, "utf8"));
-      if (m.uuid) knownUuids.add(m.uuid);
+      JSON.parse(fs.readFileSync(f, "utf8"));
     } catch {
       report.checks.sceneMetaIntegrity.passed = false;
       report.checks.sceneMetaIntegrity.errors.push(`非法 .meta JSON: ${path.relative(ROOT, f)}`);
     }
   }
-}
-for (const f of walkFiles(assetsDir)) {
   if (f.endsWith(".scene") || f.endsWith(".prefab")) {
     report.checks.sceneMetaIntegrity.checkedScenes++;
     try {
@@ -76,7 +90,7 @@ for (const f of walkFiles(assetsDir)) {
   }
 }
 
-// 3. 扫描 build/wechatgame 正式产物，强制断言无 __GAME_TEST_HOOK__ 残留（审核第 21 项）
+// 3. 扫描 build/wechatgame 正式产物，强制断言无 __GAME_TEST_HOOK__ 残留
 const wxBuildDir = path.join(ROOT, "build", "wechatgame");
 if (fs.existsSync(wxBuildDir)) {
   for (const f of walkFiles(wxBuildDir)) {

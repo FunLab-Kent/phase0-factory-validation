@@ -1,0 +1,94 @@
+{
+  "schema_version": "3.4.0",
+  "budgetPolicy": {
+    "mode": "controlled_metered_api",
+    "dailyBudgetUsdCap": 3.0,
+    "alertThresholdRatio": 0.7,
+    "note": "常规研发采用高性价比按量 API，单日触发 70% 预算预警、100% 自动熔断停止新派单；不新增任何固定付费 SaaS 订阅。"
+  },
+  "dshCli": {
+    "binary": "dsh",
+    "profileArg": "--profile",
+    "headlessProfileName": "headless",
+    "patchArg": "--patch",
+    "basePatchFile": ".dsh/factory-headless.patch.yaml",
+    "promptViaStdin": true,
+    "extraArgs": [
+      "--permission-mode",
+      "workspace-write",
+      "--approval-policy",
+      "never"
+    ],
+    "verifyNote": "已按本机 dsh 0.3.0-rc.1 实测校准：headless 无 --model 标志，通过 --patch 覆盖 agent-default-model 切换四档模型，通过 stdin '-' 传长 Prompt，严格保持 workspace-write 沙盒。"
+  },
+  "roles": {
+    "coder_primary": {
+      "provider": "deepseek-official",
+      "branchProvider": "deepseek",
+      "modelAlias": "deepseek-flash",
+      "description": "常规主力编码（<= 200 行原子工单、domain-core 常规模块、配置工具）",
+      "timeoutSec": 120,
+      "maxRetries": 2,
+      "escalateTo": "coder_complex",
+      "allowedWritePrefixes": [
+        "packages/domain-core/",
+        "configs/",
+        "tools/"
+      ]
+    },
+    "coder_complex": {
+      "provider": "kimi-coding",
+      "branchProvider": "kimi",
+      "modelAlias": "k3",
+      "description": "复杂架构/状态机攻坚与 DeepSeek Flash 连续失败 2 次后的二线升级",
+      "timeoutSec": 180,
+      "maxRetries": 1,
+      "escalateTo": "codex_fallback",
+      "allowedWritePrefixes": [
+        "packages/domain-core/",
+        "packages/contracts/",
+        "tools/"
+      ]
+    },
+    "ui_interaction": {
+      "provider": "kimi-coding",
+      "branchProvider": "kimi",
+      "modelAlias": "k3",
+      "description": "UI 交互工程、Design Tokens、表现层 UI/动效/Shader 脚本、生图提示词与 L4 视觉审美审查（不通过 DSH CLI 输出位图 PNG）",
+      "timeoutSec": 180,
+      "maxRetries": 2,
+      "escalateTo": "codex_fallback",
+      "allowedWritePrefixes": [
+        "ui/",
+        "assets/presentation/scripts/",
+        "docs/art-prompts/"
+      ]
+    },
+    "tester_standard": {
+      "provider": "xiaomi-token-plan-cn",
+      "branchProvider": "xiaomi",
+      "modelAlias": "mimo-v2.6-flash",
+      "description": "常规测试主力：Vitest 单元测试、边界用例、L2 通关 Bot、L4 Playwright 剧本、CI 失败日志初筛",
+      "timeoutSec": 120,
+      "maxRetries": 2,
+      "escalateTo": "tester_deep",
+      "allowedWritePrefixes": [
+        "tests/",
+        "tools/"
+      ]
+    },
+    "tester_deep": {
+      "provider": "xiaomi-token-plan-cn",
+      "branchProvider": "xiaomi",
+      "modelAlias": "mimo-v2.6-pro",
+      "description": "高阶测试升级档：偶发 Bug 深度根因定位、复杂状态空间边界挖掘、跨版本存档迁移压测（强制硬超时防长思考卡顿）",
+      "timeoutSec": 180,
+      "maxRetries": 1,
+      "escalateTo": "codex_fallback",
+      "allowedWritePrefixes": [
+        "tests/",
+        "tools/"
+      ]
+    }
+  }
+}
